@@ -1,0 +1,84 @@
+CODEBOOK: final_data.csv
+
+This codebook describes the variables in the final_data.csv dataset,
+which contains team-level information about the 48 national teams
+participating in the 2026 FIFA World Cup. The dataset combines
+pre-tournament team characteristics and tournament performance statistics.
+
+Total Variables: 13
+Total Observations: 48
+
+1. Rank
+   Variable Type: Ordinal
+   Description: Pre-tournament FIFA ranking position of the national team.
+                Lower numerical values indicate a higher FIFA ranking.
+
+2. Team
+   Variable Type: Nominal
+   Description: Name of the national team participating in the 2026 FIFA
+                World Cup. Team names were standardized across data sources.
+
+3. final_placement
+   Variable Type: Ordinal
+   Description: Final tournament ranking assigned to the national team.
+                Lower numerical values indicate a better finish. Tied
+                seventh-place teams both receive the numeric value 7.
+
+4. confederation
+   Variable Type: Nominal
+   Description: FIFA continental football confederation to which the
+                national team belongs. Categories include AFC, CAF,
+                CONCACAF, CONMEBOL, OFC, and UEFA.
+
+5. avg_age
+   Variable Type: Continuous
+   Description: Average age of players on the national team's World Cup
+                squad, measured in years. Calculated as the mean of
+                available player ages from the squad dataset.
+
+6. avg_caps
+   Variable Type: Continuous
+   Description: Average number of senior international appearances (caps)
+                among players on the national team's World Cup squad.
+                Calculated as the mean of available player caps.
+
+7. population
+   Variable Type: Discrete
+   Description: Estimated total population of the country in 2025,
+                measured in persons. Data primarily came from the World
+                Bank, with England and Scotland population estimates
+                obtained from official United Kingdom statistics.
+
+8. Games_Played
+   Variable Type: Discrete
+   Description: Total number of matches played by the national team
+                during the 2026 FIFA World Cup tournament.
+
+9. Goals_For
+   Variable Type: Discrete
+   Description: Total number of goals scored by the national team
+                across its World Cup matches.
+
+10. Goals_Against
+    Variable Type: Discrete
+    Description: Total number of goals conceded by the national team
+                 across its World Cup matches.
+
+11. Expected_Goals
+    Variable Type: Continuous
+    Description: Total expected goals (xG) recorded by the national team
+                 during the tournament. This is a statistical estimate
+                 of scoring chances based on shot quality, rather than
+                 a count of goals actually scored.
+
+12. goal_differential
+    Variable Type: Discrete
+    Description: Difference between goals scored and goals conceded
+                 during the tournament. Calculated as Goals_For minus
+                 Goals_Against. Values may be positive, negative, or zero.
+
+13. goals_per_game
+    Variable Type: Continuous
+    Description: Average number of goals scored per match by the team.
+                 Calculated as Goals_For divided by Games_Played and
+                 rounded to two decimal places.

@@ -1,0 +1,3 @@
+Data File: world_cup_teams.csv
+
+Cleaning Script: ./scripts/cleaning.qmd

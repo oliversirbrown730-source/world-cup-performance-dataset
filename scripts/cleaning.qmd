@@ -1,13 +1,229 @@
 ---
-title: "Cleaning Data"
+title: "Data Cleaning Script"
 format: html
 ---
 
-## Load Packages
+```{r packages}
+library(tidyverse)
+library(jsonlite)
+```
 
 ```{r}
-library(tidyverse)
-```
----
+# import raw data saved by import.qmd.
+fifa_rankings <- read_csv("../data/imported_data/fifa_rankings.csv")
+players <- read_csv("../data/imported_data/world_cup_players.csv")
 
-## 
+# fist line loads saved response, second line extracts the 266 population observations we need
+population_values <- readRDS("../data/imported_data/world_bank_population.rds")
+population_values <- population_values[[2]]
+
+confederations <- read_csv("../data/imported_data/fifa_confederations.csv")
+fox_stats <- read_csv("../data/imported_data/fox_world_cup_stats.csv")
+placement_data <- read_json("../data/imported_data/world-cup-2026-final-standings.json")
+placement_records <- placement_data[["records"]]
+```
+
+```{r}
+# clean squad ages and calculate average age and international caps by team.
+players <- players |>
+  mutate(
+    age = str_extract(`Date of birth (age)`, "(?<=aged )[0-9]+"),
+    age = as.numeric(age)
+  )
+
+team_averages <- players |>
+  group_by(Team) |>
+  summarize(
+    avg_age = mean(age, na.rm = TRUE),
+    avg_caps = mean(Caps, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+write_csv(team_averages, "../data/cleaned_data/team_averages.csv")
+```
+
+```{r}
+# standardize FIFA team names to match the Wikipedia squad names.
+fifa_rankings <- fifa_rankings |>
+  mutate(
+    Team = str_replace_all(Team, c(
+      "^USA$" = "United States",
+      "^IR Iran$" = "Iran",
+      "^Türkiye$" = "Turkey",
+      "^Korea Republic$" = "South Korea",
+      "^Côte d'Ivoire$" = "Ivory Coast",
+      "^Czechia$" = "Czech Republic",
+      "^Congo DR$" = "DR Congo",
+      "^Bosnia & Herzegovina$" = "Bosnia and Herzegovina",
+      "^Cabo Verde$" = "Cape Verde"
+    ))
+  )
+
+# start with one row per World Cup team.
+world_cup_teams <- fifa_rankings |>
+  left_join(team_averages, by = "Team")
+```
+
+```{r}
+# turn the World Bank's nested population records into a tidy table.
+population_tbl <- tibble(
+  population = list(population_values)
+) |>
+  unnest_longer(population) |>
+  unnest_wider(population) |>
+  unnest_wider(country, names_sep = "_") |>
+  rename(
+    country = country_value,
+    population = value
+  ) |>
+  select(country, countryiso3code, date, population) |>
+  filter(
+    !is.na(population),
+    !is.na(countryiso3code),
+    countryiso3code != ""
+  )
+
+# create a separate name for matching the World Bank records.
+world_cup_teams <- world_cup_teams |>
+  mutate(
+    country_match = str_replace_all(Team, c(
+      "^Iran$" = "Iran, Islamic Rep.",
+      "^Turkey$" = "Turkiye",
+      "^South Korea$" = "Korea, Rep.",
+      "^Egypt$" = "Egypt, Arab Rep.",
+      "^Ivory Coast$" = "Cote d'Ivoire",
+      "^Czech Republic$" = "Czechia",
+      "^DR Congo$" = "Congo, Dem. Rep.",
+      "^Cape Verde$" = "Cabo Verde",
+      "^Curaçao$" = "Curacao"
+    ))
+  )
+
+world_cup_teams <- world_cup_teams |>
+  left_join(population_tbl, by = c("country_match" = "country"))
+```
+
+```{r}
+# fill population for England and Scotland from official mid-2025 UK estimates.
+# England: Office for National Statistics, 58,834,812.
+# Scotland: National Records of Scotland, 5,545,500.
+# these two values were entered manually, not obtained from the World Bank API.
+uk_population <- tibble(
+  Team = c("England", "Scotland"),
+  population_uk = c(58834812, 5545500)
+)
+
+world_cup_teams <- world_cup_teams |>
+  left_join(uk_population, by = "Team") |>
+  mutate(population = coalesce(population, population_uk)) |>
+  select(-population_uk)
+```
+
+```{r}
+# keep one confederation record per country; historical ranking dates repeat teams.
+confederations <- confederations |>
+  select(country_full, confederation) |>
+  distinct()
+
+# use names from the confederation CSV for matching.
+world_cup_teams <- world_cup_teams |>
+  mutate(
+    confederation_match = str_replace_all(Team, c(
+      "^United States$" = "USA",
+      "^Iran$" = "IR Iran",
+      "^South Korea$" = "Korea Republic",
+      "^Ivory Coast$" = "Côte d'Ivoire",
+      "^Czech Republic$" = "Czechia",
+      "^DR Congo$" = "Congo DR",
+      "^Cape Verde$" = "Cabo Verde",
+      "^Curaçao$" = "Curacao"
+    ))
+  ) |>
+  left_join(confederations, by = c("confederation_match" = "country_full"))
+```
+
+```{r}
+# clean FOX Sports tournament statistics.
+fox_clean <- fox_stats |>
+  select(X2, X3, X4, X5, X10) |>
+  rename(
+    Team = X2,
+    Games_Played = X3,
+    Goals_For = X4,
+    Expected_Goals = X5,
+    Goals_Against = X10
+  ) |>
+    mutate(
+    Team = str_replace_all(Team, c(
+      "^Czechia$" = "Czech Republic",
+      "^Türkiye$" = "Turkey",
+      "^Curacao$" = "Curaçao"
+    )),
+    Games_Played = as.numeric(Games_Played),
+    Goals_For = as.numeric(Goals_For),
+    Goals_Against = as.numeric(Goals_Against),
+    Expected_Goals = as.numeric(Expected_Goals),
+    goal_differential = Goals_For - Goals_Against,
+    goals_per_game = round(Goals_For / Games_Played, 2)
+  )
+
+world_cup_teams <- world_cup_teams |>
+  left_join(fox_clean, by = "Team")
+```
+
+```{r}
+# turn final standings JSON into a table.
+placement_tbl <- tibble(placement = list(placement_records)) |>
+  unnest_longer(placement) |>
+  unnest_wider(placement) |>
+  select(team, rank, finish) |>
+  rename(Team = team, final_placement = rank) |>
+  mutate(
+    Team = str_replace_all(Team, c(
+      "^Côte d'Ivoire$" = "Ivory Coast",
+      "^Congo DR$" = "DR Congo",
+      "^Cabo Verde$" = "Cape Verde",
+      "^IR Iran$" = "Iran",
+      "^Korea Republic$" = "South Korea",
+      "^Türkiye$" = "Turkey",
+      "^Czechia$" = "Czech Republic"
+    )),
+    final_placement = as.numeric(str_remove(final_placement, "="))
+  )
+world_cup_teams <- world_cup_teams |>
+  left_join(placement_tbl, by = "Team")
+```
+
+```{r}
+# Keep the final 13 variables in order.
+world_cup_teams <- world_cup_teams |>
+  select(
+    Rank,
+    Team,
+    final_placement,
+    confederation,
+    avg_age,
+    avg_caps,
+    population,
+    Games_Played,
+    Goals_For,
+    Goals_Against,
+    Expected_Goals,
+    goal_differential,
+    goals_per_game
+  )
+```
+
+```{r}
+# save cleaned dataset
+write_csv(
+  world_cup_teams,
+  "../data/cleaned_data/world_cup_teams.csv"
+)
+
+# save final dataset
+write_csv(
+  world_cup_teams,
+  "../output/final_data.csv"
+)
+```

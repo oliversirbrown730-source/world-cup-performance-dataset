@@ -1,0 +1,11 @@
+Data File Name: world_bank_population.rds
+
+Data File: ./data/imported_data/world_bank_population.rds
+
+Source: World Bank World Development Indicators, SP.POP.TOTL
+
+URL: https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&date=2025&per_page=500
+
+Date Accessed: 2025-11-30
+
+Import Script: ./scripts/import.qmd

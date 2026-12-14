@@ -1,0 +1,11 @@
+Data File Name: world_cup_players.csv
+
+Data File: ./data/imported_data/world_cup_players.csv
+
+Source: Wikipedia, 2026 FIFA World Cup squads
+
+URL: https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_squads
+
+Date Accessed: 2026-11-29
+
+Import Script: ./scripts/import.qmd

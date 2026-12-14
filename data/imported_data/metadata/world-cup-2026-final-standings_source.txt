@@ -1,0 +1,11 @@
+Data File Name: world-cup-2026-final-standings.json
+
+Data File: ./data/imported_data/world-cup-2026-final-standings.json
+
+Source: WATCHWORLDCUP transcription of official FIFA final standings
+
+URL: https://watchworldcup.us/downloads/world-cup-2026-final-standings.json
+
+Date Accessed: 2026-12-06
+
+Import Script: ./scripts/import.qmd

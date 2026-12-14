@@ -1,13 +1,76 @@
 ---
-title: "Import Data"
+title: "Data Import Script"
 format: html
 ---
 
-## Load Packages
+```{r packages}
+library(tidyverse)
+library(rvest)
+library(jsonlite)
+library(httr2)
+```
 
 ```{r}
-library(tidyverse)
+# import pre-tournament FIFA rankings CSV.
+fifa_rankings <- read_csv("../data/imported_data/fifa_rankings.csv")
+glimpse(fifa_rankings)
 ```
----
 
-## 
+```{r}
+# web scrape 2026 World Cup squad tables from Wikipedia.
+squad_url <- "https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_squads"
+squad_page <- read_html(squad_url)
+
+squad_tables <- html_table(squad_page)
+team_names <- squad_page |>
+  html_elements("h3") |>
+  html_text2()
+
+
+squad_tables <- squad_tables[1:48]
+squad_tables <- map(1:48, ~ squad_tables[[.x]] |>
+  mutate(Team = team_names[.x]))
+
+players <- bind_rows(squad_tables)
+
+write_csv(players, "../data/imported_data/world_cup_players.csv")
+```
+
+```{r}
+# world Bank API retrieve 2025 total population for all countries/economies.
+population_request <- request(
+  "https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL"
+) |>
+  req_url_query(format = "json", date = "2025", per_page = 500)
+
+population_response <- req_perform(population_request)
+population_json_text <- resp_body_string(population_response)
+population_data <- parse_json(population_json_text)
+
+saveRDS(population_data, "../data/imported_data/world_bank_population.rds")
+```
+
+```{r}
+# import country confederations CSV.
+confederations <- read_csv("../data/imported_data/fifa_confederations.csv")
+```
+
+```{r}
+# web scrape FOX Sports 2026 World Cup team statistics
+fox_url <- "https://www.foxsports.com/soccer/fifa-world-cup/team-stats?category=standard&sort=t_ga&season=2026&sortOrder=desc&groupId=12"
+fox_page <- read_html(fox_url)
+fox_tables <- fox_page |>
+  html_elements("table")
+fox_table2 <- fox_tables[[2]] |>
+  html_table()
+
+write_csv(fox_table2, "../data/imported_data/fox_world_cup_stats.csv")
+```
+
+```{r}
+# JSON with 2026 World Cup final placements.
+placement_data <- read_json(
+  "../data/imported_data/world-cup-2026-final-standings.json"
+)
+placement_records <- placement_data[["records"]]
+```

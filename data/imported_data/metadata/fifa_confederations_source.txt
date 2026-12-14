@@ -1,0 +1,11 @@
+Data File Name: fifa_confederations.csv
+
+Data File: ./data/imported_data/fifa_confederations.csv
+
+Source: Historical FIFA rankings dataset with confederation assignments
+
+URL: https://github.com/irieti/fifa/blob/main/fifa_ranking-2024-06-20.csv
+
+Date Accessed: 2026-12-03
+
+Import Script: ./scripts/import.qmd

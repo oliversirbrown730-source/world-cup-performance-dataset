@@ -1,0 +1,11 @@
+Data File Name: fox_world_cup_stats.csv
+
+Data File: ./data/imported_data/fox_world_cup_stats.csv
+
+Source: FOX Sports 2026 World Cup standard team statistics
+
+URL: https://www.foxsports.com/soccer/fifa-world-cup/team-stats?category=standard&sort=t_ga&season=2026&sortOrder=desc&groupId=12
+
+Date Accessed: 2026-12-06
+
+Import Script: ./scripts/import.qmd

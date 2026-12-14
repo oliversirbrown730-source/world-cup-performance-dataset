@@ -1,0 +1,11 @@
+Data File Name: fifa_rankings.csv
+
+Data File: ./data/imported_data/fifa_rankings.csv
+
+Source: Downloaded pre-tournament FIFA rankings CSV; confirm ranking snapshot is pre-tournament.
+
+URL: TODO: https://github.com/chrishaylesai/worldcup2026/blob/main/data/fifa_rankings.csv
+
+Date Accessed:  2026-11-29
+
+Import Script: ./scripts/import.qmd

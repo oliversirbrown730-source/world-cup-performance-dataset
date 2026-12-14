@@ -1,0 +1,3 @@
+Data File: team_averages.csv
+
+Cleaning Script: ./scripts/cleaning.qmd
